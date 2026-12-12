@@ -1,36 +1,9 @@
-/*
- * Task 8 - Colored Tromino Tiling  (technique: Divide and Conquer)
- *
- * Tile a 2^n x 2^n board with one missing square using right (L-shaped)
- * trominoes, colored with 3 colors so that no two trominoes sharing an edge
- * have the same color. Rows and columns are zero-based.
- *
- * Divide and conquer:
- *   - Split the board into four 2^(k-1) x 2^(k-1) quadrants.
- *   - The quadrant holding the missing (or already covered) cell is left as is.
- *     Place one "central" tromino on the three center cells of the other three
- *     quadrants. Now each quadrant has exactly one blocked cell, so each is the
- *     same problem of half the size.
- *   - Base case: a 2 x 2 block with one blocked cell -> one "leaf" tromino.
- *
- * Coloring (decided while dividing, no backtracking):
- *   - Leaf tromino in 2x2 block (br, bc): color A if (br + bc) is even, else B.
- *     Leaves in side-adjacent blocks differ; diagonal blocks only touch at a corner.
- *   - Every central tromino: color C. Two central trominoes never share an edge
- *     (same-level centers are >= 4 apart, different-level centers differ by >= 2
- *     in both row and column), and C differs from A and B.
- *
- * Build:  gcc -O2 -std=c99 tromino_tiling.c -o tromino_tiling
- * Run  :  ./tromino_tiling test_cases/test_4x4_corner.txt
- *         ./tromino_tiling            (then type: n row col)
- */
-
 #include <stdio.h>
 #include <stdlib.h>
 
 typedef struct {
-    int row[3], col[3];   /* the three cells */
-    char color;           /* 'A', 'B' or 'C' */
+    int row[3], col[3];
+    char color;
 } Tromino;
 
 static Tromino *tiles;
@@ -47,7 +20,7 @@ static void solve(int top, int left, int size, int holeR, int holeC)
 {
     int r[3], c[3], k = 0;
 
-    if (size == 2) {                                   /* base case: leaf tromino */
+    if (size == 2) {
         for (int i = top; i < top + 2; i++)
             for (int j = left; j < left + 2; j++)
                 if (i != holeR || j != holeC) { r[k] = i; c[k] = j; k++; }
@@ -56,26 +29,25 @@ static void solve(int top, int left, int size, int holeR, int holeC)
     }
 
     int half = size / 2, midR = top + half, midC = left + half;
-    /* quadrants TL, TR, BL, BR: top-left corner and the cell next to the center */
+
     int qTop[4]  = { top,      top,  midR,     midR };
     int qLeft[4] = { left,     midC, left,     midC };
     int cR[4]    = { midR - 1, midR - 1, midR, midR };
     int cC[4]    = { midC - 1, midC, midC - 1, midC };
     int hR[4], hC[4];
 
-    for (int q = 0; q < 4; q++) {                      /* divide */
+    for (int q = 0; q < 4; q++) {
         int inside = holeR >= qTop[q] && holeR < qTop[q] + half &&
                      holeC >= qLeft[q] && holeC < qLeft[q] + half;
         if (inside) { hR[q] = holeR; hC[q] = holeC; }
         else { r[k] = cR[q]; c[k] = cC[q]; k++; hR[q] = cR[q]; hC[q] = cC[q]; }
     }
-    addTile(r, c, 'C');                                /* central tromino */
+    addTile(r, c, 'C');
 
-    for (int q = 0; q < 4; q++)                        /* conquer */
+    for (int q = 0; q < 4; q++)
         solve(qTop[q], qLeft[q], half, hR[q], hC[q]);
 }
 
-/* Returns the number of trominoes placed; the tiles are in the global array. */
 int tileTromino(int n, int missingRow, int missingCol)
 {
     int size = 1 << n;
@@ -86,7 +58,6 @@ int tileTromino(int n, int missingRow, int missingCol)
     return tileCount;
 }
 
-/* Checks coverage, L-shape and proper coloring. Fills owner[] (tile index or -1). */
 static int verify(int n, int missingRow, int missingCol, int *owner)
 {
     int size = 1 << n;
